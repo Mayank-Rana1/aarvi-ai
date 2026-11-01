@@ -1,0 +1,9 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+groq>=0.13.0
+google-genai>=1.0.0
+websockets>=13.0
+httpx>=0.28.0
+edge-tts>=7.0.0
+miniaudio>=1.61
+python-dotenv>=1.0.1
