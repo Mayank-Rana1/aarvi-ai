@@ -1,12 +1,16 @@
-# Environment files
+# Environment files (never commit real secrets)
 .env
 .env.*
 !.env.example
 
 # Python
 __pycache__/
+*.py[cod]
 .venv/
+venv/
 
-# Node
+# Node / Frontend
 node_modules/
+dist/
 frontend/dist/
+frontend/.vite/

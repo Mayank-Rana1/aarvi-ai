@@ -32,12 +32,18 @@ function loadInitialProfile(): UserProfile {
 }
 
 const API_BASE =
+  (import.meta.env.VITE_BACKEND_URL as string | undefined)?.replace(/\/+$/, "") ||
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, "") ||
   "http://localhost:8000";
 
 function getWsUrl(sessionId: string): string {
+  const explicit = (import.meta.env.VITE_WS_URL as string | undefined)?.replace(/\/+$/, "");
+  if (explicit) {
+    return `${explicit}?session_id=${encodeURIComponent(sessionId)}`;
+  }
   const wsBase = API_BASE.replace(/^http/i, "ws");
-  return `${wsBase}/ws?session_id=${encodeURIComponent(sessionId)}`;
+  const wsUrl = wsBase ? `${wsBase}/ws` : "ws://localhost:8000/ws";
+  return `${wsUrl}?session_id=${encodeURIComponent(sessionId)}`;
 }
 
 function makeId(): string {
