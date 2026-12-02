@@ -188,7 +188,7 @@ async def chat_endpoint(req: ChatRequest) -> dict[str, str]:
         full_raw += delta
 
     _, clean_reply = parse_header(full_raw)
-    clean_reply = clean_reply.strip()
+    clean_reply = clean_for_display(clean_reply)
     brain.add_assistant_message(clean_reply)
     return {"reply": clean_reply}
 
@@ -246,19 +246,21 @@ async def websocket_endpoint(ws: WebSocket, session_id: str = "default") -> None
                 if not header_stripped:
                     if "\n" in raw_acc or not raw_acc.startswith("["):
                         _, body = parse_header(raw_acc)
+                        body = clean_for_display(body)
                         header_stripped = True
                         if body:
                             await send_json({"type": "text_delta", "delta": body})
                             sent_len = len(body)
                 else:
                     _, body = parse_header(raw_acc)
+                    body = clean_for_display(body)
                     new_part = body[sent_len:]
                     if new_part:
                         await send_json({"type": "text_delta", "delta": new_part})
                         sent_len = len(body)
 
             _, final_body = parse_header(raw_acc)
-            final_body = final_body.strip()
+            final_body = clean_for_display(final_body)
             brain.add_assistant_message(final_body)
             await send_json({"type": "text_done", "content": final_body})
             await send_json({"type": "status", "status": "idle"})
