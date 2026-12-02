@@ -109,6 +109,7 @@ export function useAarviSession() {
   const selectedVoiceIdRef = useRef("");
   const selectedLanguageRef = useRef("auto");
   const userProfileRef = useRef<UserProfile>(userProfile);
+  const ignoreAudioRef = useRef(false);
   const callModeRef = useRef<CallMode>("chat");
   const callStatusRef = useRef<CallStatus>("idle");
   const callSecondsRef = useRef(0);
@@ -257,6 +258,7 @@ export function useAarviSession() {
 
       ws.onmessage = (event) => {
         if (event.data instanceof ArrayBuffer) {
+          if (ignoreAudioRef.current) return;
           const chunk = new Uint8Array(event.data);
           if (callModeRef.current === "voice") {
             audioPlayerRef.current.enqueuePcm(chunk);
@@ -277,6 +279,9 @@ export function useAarviSession() {
         const type = payload.type;
         if (type === "status") {
           const status = payload.status as string;
+          if (status === "shaping") {
+            ignoreAudioRef.current = false;
+          }
           if (
             status === "connecting" ||
             status === "listening" ||
@@ -341,14 +346,15 @@ export function useAarviSession() {
     }
 
     const vad = await MicVAD.new({
-      positiveSpeechThreshold: 0.75,
-      redemptionMs: 1056,
-      minSpeechMs: 384,
+      positiveSpeechThreshold: 0.78,
+      redemptionMs: 1100,
+      minSpeechMs: 420,
       baseAssetPath: "/vad/",
       onnxWASMBasePath: "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/",
       startOnLoad: false,
-      onSpeechStart: () => {
+      onSpeechRealStart: () => {
         if (callStatusRef.current !== "connected") return;
+        ignoreAudioRef.current = true;
         if (callModeRef.current === "voice") {
           audioPlayerRef.current.stopAll();
         } else if (callModeRef.current === "video") {
@@ -400,6 +406,7 @@ export function useAarviSession() {
 
   const triggerCallGreeting = useCallback((mode: "voice" | "video") => {
     if (!autoGreetRef.current) return;
+    ignoreAudioRef.current = false;
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({ type: "call_start", mode }));
     }
@@ -451,6 +458,7 @@ export function useAarviSession() {
   const startVoiceCall = useCallback(async () => {
     await stopSimli();
     audioPlayerRef.current.warmUp();
+    ignoreAudioRef.current = false;
     setIsMuted(false);
     setCallSeconds(0);
     setOrbState("connecting");
@@ -474,6 +482,7 @@ export function useAarviSession() {
 
   const startVideoCall = useCallback(async () => {
     audioPlayerRef.current.stopAll();
+    ignoreAudioRef.current = false;
     setIsMuted(false);
     setCallSeconds(0);
     setOrbState("connecting");
@@ -497,6 +506,7 @@ export function useAarviSession() {
     const endedMode = callModeRef.current;
     const endedDuration = callSecondsRef.current;
 
+    ignoreAudioRef.current = true;
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({ type: "interrupt" }));
     }

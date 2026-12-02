@@ -441,6 +441,7 @@ async def websocket_endpoint(ws: WebSocket, session_id: str = "default") -> None
 
             full_spoken = clean_for_display("".join(spoken_parts))
             logger.info("Voice reply | meta=%s | text=%r", meta, full_spoken)
+
             if full_spoken:
                 brain.add_assistant_message(full_spoken)
             await send_json({"type": "turn_done"})
@@ -449,8 +450,12 @@ async def websocket_endpoint(ws: WebSocket, session_id: str = "default") -> None
             if active_ctx:
                 await cartesia.cancel_context(active_ctx)
                 active_ctx = None
+            if audio_forward_task and not audio_forward_task.done():
+                audio_forward_task.cancel()
         except Exception as exc:
             logger.exception("Voice turn error: %s", exc)
+            if audio_forward_task and not audio_forward_task.done():
+                audio_forward_task.cancel()
             await send_json({"type": "status", "status": "breathing"})
         finally:
             active_ctx = None
